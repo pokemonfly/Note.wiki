@@ -10,7 +10,7 @@
   jQuery对象创建的时候就是执行fn的方法返回的新对象
     
         jQuery = function( selector, context ) {
-    	return new jQuery.fn.init( selector, context );
+    		return new jQuery.fn.init( selector, context );
         },
 * 类型转换数组
     
@@ -27,7 +27,7 @@
     
         rtrim = /^[\s\uFEFF\xA0]+|[\s\uFEFF\xA0]+$/g,
 
-* 非常基础的get方法，num参数可以传负数。这种做法出现过很多次。
+* 非常基础的get方法，num参数可以传负数,然后处理是否为负，这种做法出现过很多次。
     
 	    get: function( num ) {
 	    	return num != null ?
@@ -38,7 +38,7 @@
 	    		// Return all the elements in a clean array
 	    		slice.call( this );
 	    },
-* eq方法，取指定位置的元素，参数也可以为负值。
+  比如eq方法，取指定位置的元素，参数也可以为负值。
     
 	    eq: function( i ) {
 	    	var len = this.length,
@@ -50,7 +50,7 @@
 	    end: function() {
 	    	return this.prevObject || this.constructor(null);
 	    },
- 参考
+ 参考代码，给2个地方设置颜色，好处是不用再声明变量。最后一个end不是必须的，只是为了可读性。
 	
 	    $( "ul.first" )
 	      .find( ".foo" )
@@ -59,7 +59,9 @@
 	      .find( ".bar" )
 	        .css( "background-color", "green" )
 	      .end();
-* 合并对象，也可以继承对象，重写对象属性。
+* 合并对象，也可以继承对象，重写对象属性。第一个参数可以是布尔型，判断是否深度拷贝。
+  只有object和function可以继承，深度拷贝只有array和object
+  这段扒下来，以后可以自己给自己的工具类继承用。
 	
 	    jQuery.extend = jQuery.fn.extend = function() {
 	    	var options, name, src, copy, copyIsArray, clone,
@@ -125,3 +127,9 @@
 	    	// Return the modified object
 	    	return target;
 	    };
+* 下面是继承来的属性
+  expando 有些基于jQuery的插件用，主要还是和cache一起用 [参考](http://blog.rx836.tw/blog/jquery-data-cache/)
+	
+		jQuery.extend({
+			// Unique for each copy of jQuery on the page
+			expando: "jQuery" + ( version + Math.random() ).replace( /\D/g, "" ),
