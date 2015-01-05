@@ -1,13 +1,18 @@
 * fn就是jQuery的原型，构造器指向jQuery
     
-        jQuery.fn = jQuery.prototype
-        constructor: jQuery,
+	    jQuery.fn = jQuery.prototype = {
+	    // The current version of jQuery being used
+	    jquery: version,
+	    constructor: jQuery,
+	    ...
+	    }
+
   jQuery对象创建的时候就是执行fn的方法返回的新对象
     
         jQuery = function( selector, context ) {
-		return new jQuery.fn.init( selector, context );
+    	return new jQuery.fn.init( selector, context );
         },
-* 转换数组
+* 类型转换数组
     
         toArray: function() {
             return slice.call( this );
@@ -18,6 +23,105 @@
   返回的是
     
         ["a", "s", "d", "f"]
-* trim用正则
+* trim用的正则
     
         rtrim = /^[\s\uFEFF\xA0]+|[\s\uFEFF\xA0]+$/g,
+
+* 非常基础的get方法，num参数可以传负数。这种做法出现过很多次。
+    
+	    get: function( num ) {
+	    	return num != null ?
+
+	    		// Return just the one element from the set
+	    		( num < 0 ? this[ num + this.length ] : this[ num ] ) :
+
+	    		// Return all the elements in a clean array
+	    		slice.call( this );
+	    },
+* eq方法，取指定位置的元素，参数也可以为负值。
+    
+	    eq: function( i ) {
+	    	var len = this.length,
+	    		j = +i + ( i < 0 ? len : 0 );
+	    	return this.pushStack( j >= 0 && j < len ? [ this[j] ] : [] );
+	    },
+* end方法，主要用于结束链式写法
+    
+	    end: function() {
+	    	return this.prevObject || this.constructor(null);
+	    },
+ 参考
+	
+	    $( "ul.first" )
+	      .find( ".foo" )
+	        .css( "background-color", "red" )
+	      .end()
+	      .find( ".bar" )
+	        .css( "background-color", "green" )
+	      .end();
+* 合并对象，也可以继承对象，重写对象属性。
+	
+	    jQuery.extend = jQuery.fn.extend = function() {
+	    	var options, name, src, copy, copyIsArray, clone,
+	    		target = arguments[0] || {},
+	    		i = 1,
+	    		length = arguments.length,
+	    		deep = false;
+
+	    	// Handle a deep copy situation
+	    	if ( typeof target === "boolean" ) {
+	    		deep = target;
+
+	    		// Skip the boolean and the target
+	    		target = arguments[ i ] || {};
+	    		i++;
+	    	}
+
+	    	// Handle case when target is a string or something (possible in deep copy)
+	    	if ( typeof target !== "object" && !jQuery.isFunction(target) ) {
+	    		target = {};
+	    	}
+
+	    	// Extend jQuery itself if only one argument is passed
+	    	if ( i === length ) {
+	    		target = this;
+	    		i--;
+	    	}
+
+	    	for ( ; i < length; i++ ) {
+	    		// Only deal with non-null/undefined values
+	    		if ( (options = arguments[ i ]) != null ) {
+	    			// Extend the base object
+	    			for ( name in options ) {
+	    				src = target[ name ];
+	    				copy = options[ name ];
+
+	    				// Prevent never-ending loop
+	    				if ( target === copy ) {
+	    					continue;
+	    				}
+
+	    				// Recurse if we're merging plain objects or arrays
+	    				if ( deep && copy && ( jQuery.isPlainObject(copy) || (copyIsArray = jQuery.isArray(copy)) ) ) {
+	    					if ( copyIsArray ) {
+	    						copyIsArray = false;
+	    						clone = src && jQuery.isArray(src) ? src : [];
+
+	    					} else {
+	    						clone = src && jQuery.isPlainObject(src) ? src : {};
+	    					}
+
+	    					// Never move original objects, clone them
+	    					target[ name ] = jQuery.extend( deep, clone, copy );
+
+	    				// Don't bring in undefined values
+	    				} else if ( copy !== undefined ) {
+	    					target[ name ] = copy;
+	    				}
+	    			}
+	    		}
+	    	}
+
+	    	// Return the modified object
+	    	return target;
+	    };
