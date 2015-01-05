@@ -127,9 +127,32 @@
 	    	// Return the modified object
 	    	return target;
 	    };
-* 下面是继承来的属性
+* 下面是继承来的属性  
   expando 有些基于jQuery的插件用，主要还是和cache一起用 [参考](http://blog.rx836.tw/blog/jquery-data-cache/)
 	
 		jQuery.extend({
 			// Unique for each copy of jQuery on the page
 			expando: "jQuery" + ( version + Math.random() ).replace( /\D/g, "" ),
+*  一个空函数 $.noop 传参数用的，*偷懒用*
+	
+		noop: function() {},
+* 判断是否为window，敢情window对象里有关叫window的属性就是指向自己的指针，囧
+	
+		isWindow: function( obj ) {
+			return obj != null && obj === obj.window;
+		},
+* 判断数字，这个看的是最新的版本，修正了老版本的一个问题。
+	
+		isNumeric: function( obj ) {
+			// parseFloat NaNs numeric-cast false positives (null|true|false|"")
+			// ...but misinterprets leading-number strings, particularly hex literals ("0x...")
+			// subtraction forces infinities to NaN
+			// adding 1 corrects loss of precision from parseFloat (#15100)
+			return !jQuery.isArray( obj ) && (obj - parseFloat( obj ) + 1) >= 0;
+		},
+  比如老版本里输入
+	
+		$.isNumeric([0])
+  结果是true，只有一个数字的数组是会被自动转型的。原先的写法，isFinite判断了是否为极限值(Number.MAX_VALUE)。
+	
+		function (e){return!isNaN(parseFloat(e))&&isFinite(e)}
