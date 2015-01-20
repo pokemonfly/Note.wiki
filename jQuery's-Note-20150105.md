@@ -1,16 +1,22 @@
-* 直观感受：  
+使用版本jquery-2.1.3  
+因为是顺着代码从上往下看的，行号就不记了。  
+列下感受和要点：  
   1 对函数的参数的处理很详细。因为js的参数可以传也可以不传，对于参数的数目也不是  固定的。函数中好多地方都对参数进行判断。
 	
 			makeArray: function( arr, results ) {
 				var ret = results || [];
 				if ( arr != null ) {
-  2 虽然jQuery本身是个库，但它内部的方法却不是滥用自己的函数。能用系统自带的函数  解决的就不用自己拓展过的函数。比如typeof arr === "string" 而不是自己的type函数。
+  2 虽然jQuery本身是个库，但它内部的方法却不是滥用自己的函数。能用系统自带的函数  解决的就不用自己拓展过的函数。比如typeof arr === "string" 而不是自己的type函数。  
   3 对全局变量的影响很小。window下面留的变量只有jQuery和$。因为本身都用括号包围，  使用立即函数加载的。
 	
 		window.jQuery = window.$ = jQuery;
-  4 有的函数看了原码才知道原来的理解（用法）有多浅
-  5 想用链式写法，就需要弄清楚每一步的返回值。（为什么要用链式呢？因为结果有缓存，速度要快）
-  6 使用this的时候一定要注意当前的上下文。
+  4 有的函数看了原码才知道原来的理解（用法）有多浅  
+  5 想用链式写法，就需要弄清楚每一步的返回值。（为什么要用链式呢？因为结果有缓存，速度要快）  
+  6 使用this的时候一定要注意当前的上下文。  
+  7 使用属性的时候务必确定对象不为空。比如nodeType之类的dom属性。 
+  8 jQuery真的把js的面向函数发挥到了极致。变量和函数声明的地方和使用的地方不在一处。好些地方不容易理解。**以后还需要反复再研究几次。**  
+以下为笔记正文： 
+基本函数  
 * fn就是jQuery的原型，构造器指向jQuery
     
 	    jQuery.fn = jQuery.prototype = {
@@ -229,4 +235,63 @@
 	
 		expando = "sizzle" + 1 * new Date(),  // "sizzle1420794083377"
 		"sizzle" + new Date()    //  "sizzleFri Jan 09 2015 18:01:45 GMT+0900 (東京 (標準時))"
-  此处用Date.now()也是可以的。一样可以输出数字
+  此处用Date.now()也是可以的。一样可以输出数字  
+
+Sizzle是jQuery里面比较大的一块代码，占了四分之一的篇幅。是一个CSS Selector。等价于jQuery.find  
+* 原生的[].indexof在查找index比较低的元素时速度很慢。[参考](http://jsperf.com/thor-indexof-vs-for/5)  还是用这个比较好。
+	
+		indexOf = function( list, elem ) {
+			var i = 0,
+				len = list.length;
+			for ( ; i < len; i++ ) {
+				if ( list[i] === elem ) {
+					return i;
+				}
+			}
+			return -1;
+		},
+* Selector检索的顺序：  
+  #ID  直接使用getElementById   
+  TAG  getElementsByTagName   
+  .CLASS  getElementsByClassName  
+   复杂的其他格式    querySelectorAll  或依据关键字创建的函数
+  结论：所以优先使用前3种，指定context效率更高  
+* createCache 利用闭包做的一个类似于map的缓存（为什么是缓存呢，因为它限定了一个变量Expr.cacheLength，只能放50个元素。代码贴出来：  
+	
+		function createCache() {
+			var keys = [];
+			function cache( key, value ) {
+				if ( keys.push( key + " " ) > Expr.cacheLength ) {
+					// Only keep the most recent entries
+					delete cache[ keys.shift() ];
+				}
+				return (cache[ key + " " ] = value);
+			}
+			return cache;
+		}	  
+  可以发现，数据本身是放在cache这个函数对象下。使用的时候 cache[ key + " " ] 读取内容，cache(key,value)来放入内容。keys顾名思义就是存放key的数组，不保存内容，只用来控制cache内容的数量。用 + " " 的写法，只是为了转型吧，读取的时候感觉不是很方便。  
+* assert是一个测试用的函数，创建一个div，测试目标方法。然后强制返回boolean。
+里面提到了ie的一个问题。如果在函数内创建了dom节点的引用（比如使用了createElement），最后要手动把引用设置为null来释放内存。 
+* 一种简洁写法   cur = b && a ,实际上等价于
+	
+		if ( b == true ) { 
+			cur = a; 
+		} else { 
+			cur = b; 
+		}
+* Selector有不少私有函数。注释不全，调用的位置也比较乱，没看懂用处。*日后再研究。*   
+* 跳到2672行了。
+* find函数 过滤器 如果参数是string，就是当作作表达式处理，实质就是filter函数去过滤。如果参数是jQuery对象，调用的是unique函数。 
+* jQuery对象的初始化：$(selector, context)  
+1 表达式如果为空，返回this  // 执行返回的结果是[]，watch里显示m.fn.init[0]。应该是一个有jQuery原型的空对象，与new $ 返回的东西一样。  
+2 表达式是string 。有多种。  
+  如果是html类型的，转换为数组。 比如$("<br/>")[0].nodeType = 1。内部机制是调用parseHTML转换成dom对象。注意的是可以把context的属性和方法都复制过来。  
+  如果是#id类型， 直接document.getElementById，然后this[0] = elem; 转化为jQuery对象返回。果然是对id类型进行优化了。  
+  如果是其他的表达式就调用find函数  
+3 如果参数是dom类型，直接封装为jQuery对象
+4 如果参数是函数类型，则是在document加载完成时执行该函数
+5 如果是其他类型的话， 返回jQuery.makeArray( selector, this )。就是把原对象与jQuery对象合并，变成一个jQuery对象  
+* jQuery对象转化为普通的dom对象的方法是使用[0]  
+	
+		context = context instanceof jQuery ? context[0] : context;
+2874
